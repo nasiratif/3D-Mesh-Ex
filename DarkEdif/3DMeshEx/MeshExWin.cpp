@@ -698,9 +698,9 @@ void RenderContext::DrawToSurface()
 				m_globalCtx->m_d3d9Device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 				m_globalCtx->m_d3d9Device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
 
-				auto filtering = m_meshProps.filtering == MeshFiltering_Point ? D3DTEXF_POINT : D3DTEXF_LINEAR;
-				auto addressMode = m_meshProps.addressMode == MeshAddressing_Wrap ? D3DTADDRESS_WRAP : D3DTADDRESS_CLAMP;
-				auto wireframe = m_meshProps.wireframe ? D3DFILL_WIREFRAME : D3DFILL_SOLID;
+				auto filtering = meshProps.filtering == MeshFiltering_Point ? D3DTEXF_POINT : D3DTEXF_LINEAR;
+				auto addressMode = meshProps.addressMode == MeshAddressing_Wrap ? D3DTADDRESS_WRAP : D3DTADDRESS_CLAMP;
+				auto wireframe = meshProps.wireframe ? D3DFILL_WIREFRAME : D3DFILL_SOLID;
 				m_globalCtx->m_d3d9Device->SetSamplerState(0, D3DSAMP_MINFILTER, filtering);
 				m_globalCtx->m_d3d9Device->SetSamplerState(0, D3DSAMP_MAGFILTER, filtering);
 				m_globalCtx->m_d3d9Device->SetSamplerState(0, D3DSAMP_ADDRESSU, addressMode);
@@ -708,7 +708,7 @@ void RenderContext::DrawToSurface()
 				m_globalCtx->m_d3d9Device->SetSamplerState(0, D3DSAMP_ADDRESSW, addressMode);
 				m_globalCtx->m_d3d9Device->SetRenderState(D3DRS_FILLMODE, wireframe);
 				D3DCULL cull;
-				switch (m_meshProps.cull)
+				switch (meshProps.cull)
 				{
 				case MeshCull_Back:
 				{
@@ -741,15 +741,15 @@ void RenderContext::DrawToSurface()
 				float32 ambient[4];
 				float32 diffuse[4];
 				float32 fogColor[4];
-				RGBToFloat4(ambient, m_lightingProps.ambient);
-				RGBToFloat4(diffuse, m_lightingProps.diffuse);
-				RGBToFloat4(fogColor, m_lightingProps.fogColor);
-				float32 lightDir[4] = { m_lightingProps.dirX, m_lightingProps.dirY, m_lightingProps.dirZ, 1.0f };
+				RGBToFloat4(ambient, lightingProps.ambient);
+				RGBToFloat4(diffuse, lightingProps.diffuse);
+				RGBToFloat4(fogColor, lightingProps.fogColor);
+				float32 lightDir[4] = { lightingProps.dirX, lightingProps.dirY, lightingProps.dirZ, 1.0f };
 				m_globalCtx->m_d3d9Device->SetPixelShaderConstantF(0, ambient, 1);
 				m_globalCtx->m_d3d9Device->SetPixelShaderConstantF(1, diffuse, 1);
 				m_globalCtx->m_d3d9Device->SetPixelShaderConstantF(2, fogColor, 1);
 				m_globalCtx->m_d3d9Device->SetPixelShaderConstantF(3, lightDir, 1);
-				m_globalCtx->m_d3d9Device->SetPixelShaderConstantF(4, &m_lightingProps.fogDist, 1);
+				m_globalCtx->m_d3d9Device->SetPixelShaderConstantF(4, &lightingProps.fogDist, 1);
 
 				for (auto rootSubsetID : mesh.rootSubsets)
 					DrawSubset(mesh, rootSubsetID, s_identityMatrix, s_identityMatrix);
@@ -778,24 +778,24 @@ void RenderContext::DrawToSurface()
 		{
 			D3D11CaptureState(m_globalCtx->m_d3d11Ctx, &ds);
 			// Recreate the sampler state if new mesh properties differ:
-			if (!m_d3d11Sampler || m_prevFiltering != m_meshProps.filtering || m_prevAddressMode != m_meshProps.addressMode)
+			if (!m_d3d11Sampler || m_prevFiltering != meshProps.filtering || m_prevAddressMode != meshProps.addressMode)
 			{
 				D3D11_SAMPLER_DESC samplerDesc = {};
-				samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = m_meshProps.addressMode == MeshAddressing_Wrap ? D3D11_TEXTURE_ADDRESS_WRAP : D3D11_TEXTURE_ADDRESS_CLAMP;
-				samplerDesc.Filter = m_meshProps.filtering == MeshFiltering_Point ? D3D11_FILTER_MIN_MAG_MIP_POINT : D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+				samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = meshProps.addressMode == MeshAddressing_Wrap ? D3D11_TEXTURE_ADDRESS_WRAP : D3D11_TEXTURE_ADDRESS_CLAMP;
+				samplerDesc.Filter = meshProps.filtering == MeshFiltering_Point ? D3D11_FILTER_MIN_MAG_MIP_POINT : D3D11_FILTER_MIN_MAG_MIP_LINEAR;
 				SafeRelease(m_d3d11Sampler);
 				if (FAILED(m_globalCtx->m_d3d11Device->CreateSamplerState(&samplerDesc, &m_d3d11Sampler)))
 					return;
 
-				m_prevFiltering = m_meshProps.filtering;
-				m_prevAddressMode = m_meshProps.addressMode;
+				m_prevFiltering = meshProps.filtering;
+				m_prevAddressMode = meshProps.addressMode;
 			}
 			// Recreate the rasterizer state if new mesh properties differ:
-			if (!m_d3d11RState || m_prevWireframe != m_meshProps.wireframe || m_prevCull != m_meshProps.cull)
+			if (!m_d3d11RState || m_prevWireframe != meshProps.wireframe || m_prevCull != meshProps.cull)
 			{
 				D3D11_RASTERIZER_DESC rasterizerDesc = {};
-				rasterizerDesc.FillMode = m_meshProps.wireframe ? D3D11_FILL_WIREFRAME : D3D11_FILL_SOLID;
-				switch (m_meshProps.cull)
+				rasterizerDesc.FillMode = meshProps.wireframe ? D3D11_FILL_WIREFRAME : D3D11_FILL_SOLID;
+				switch (meshProps.cull)
 				{
 				case MeshCull_Back:
 				{
@@ -820,8 +820,8 @@ void RenderContext::DrawToSurface()
 				if (FAILED(m_globalCtx->m_d3d11Device->CreateRasterizerState(&rasterizerDesc, &m_d3d11RState)))
 					return;
 
-				m_prevWireframe = m_meshProps.wireframe;
-				m_prevCull = m_meshProps.cull;
+				m_prevWireframe = meshProps.wireframe;
+				m_prevCull = meshProps.cull;
 			}
 
 			m_globalCtx->m_d3d11Ctx->RSSetState(m_d3d11RState);
@@ -842,13 +842,13 @@ void RenderContext::DrawToSurface()
 			// Set up the constant buffer for the PS:
 			// -----
 			CBuffer_Pixel cbPixel;
-			RGBToFloat4(cbPixel.ambient, m_lightingProps.ambient);
-			RGBToFloat4(cbPixel.diffuse, m_lightingProps.diffuse);
-			RGBToFloat4(cbPixel.fogColor, m_lightingProps.fogColor);
-			cbPixel.lightDir[0] = m_lightingProps.dirX;
-			cbPixel.lightDir[1] = m_lightingProps.dirY;
-			cbPixel.lightDir[2] = m_lightingProps.dirZ;
-			cbPixel.fogDist = m_lightingProps.fogDist;
+			RGBToFloat4(cbPixel.ambient, lightingProps.ambient);
+			RGBToFloat4(cbPixel.diffuse, lightingProps.diffuse);
+			RGBToFloat4(cbPixel.fogColor, lightingProps.fogColor);
+			cbPixel.lightDir[0] = lightingProps.dirX;
+			cbPixel.lightDir[1] = lightingProps.dirY;
+			cbPixel.lightDir[2] = lightingProps.dirZ;
+			cbPixel.fogDist = lightingProps.fogDist;
 			// -----
 
 			D3D11_MAPPED_SUBRESOURCE mapped;

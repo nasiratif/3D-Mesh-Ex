@@ -588,58 +588,58 @@ void RenderContext::ReadProperties(const EDITDATA* edPtr)
 {
 	// These properties are being read by index rather than by name for performance reasons:
 
-	m_meshProps.transform.x = m_meshProps.transform.y = m_meshProps.transform.z = 0.0f;
-	m_meshProps.transform.yaw = edPtr->Props.GetPropertyNum(4);
-	m_meshProps.transform.pitch = edPtr->Props.GetPropertyNum(5);
-	m_meshProps.transform.roll = edPtr->Props.GetPropertyNum(6);
+	meshProps.transform.x = meshProps.transform.y = meshProps.transform.z = 0.0f;
+	meshProps.transform.yaw = edPtr->Props.GetPropertyNum(4);
+	meshProps.transform.pitch = edPtr->Props.GetPropertyNum(5);
+	meshProps.transform.roll = edPtr->Props.GetPropertyNum(6);
 
-	m_meshProps.transform.scaleX = edPtr->Props.GetPropertyNum(8);
-	m_meshProps.transform.scaleY = edPtr->Props.GetPropertyNum(9);
-	m_meshProps.transform.scaleZ = edPtr->Props.GetPropertyNum(10);
+	meshProps.transform.scaleX = edPtr->Props.GetPropertyNum(8);
+	meshProps.transform.scaleY = edPtr->Props.GetPropertyNum(9);
+	meshProps.transform.scaleZ = edPtr->Props.GetPropertyNum(10);
 
-	m_meshProps.filtering = edPtr->Props.GetPropertyStr(12) == _T("Point") ? MeshFiltering_Point : MeshFiltering_Bilinear;
-	m_meshProps.addressMode = edPtr->Props.GetPropertyStr(13) == _T("Wrap") ? MeshAddressing_Wrap : MeshAddressing_Clamp;
-	m_meshProps.wireframe = edPtr->Props.IsPropChecked(15);
+	meshProps.filtering = edPtr->Props.GetPropertyStr(12) == _T("Point") ? MeshFiltering_Point : MeshFiltering_Bilinear;
+	meshProps.addressMode = edPtr->Props.GetPropertyStr(13) == _T("Wrap") ? MeshAddressing_Wrap : MeshAddressing_Clamp;
+	meshProps.wireframe = edPtr->Props.IsPropChecked(15);
 
 	auto cullMode = edPtr->Props.GetPropertyStr(16);
 	if (cullMode == _T("Back-face"))
-		m_meshProps.cull = MeshCull_Back;
+		meshProps.cull = MeshCull_Back;
 	else if (cullMode == _T("Front-face"))
-		m_meshProps.cull = MeshCull_Front;
+		meshProps.cull = MeshCull_Front;
 	else
-		m_meshProps.cull = MeshCull_None;
+		meshProps.cull = MeshCull_None;
 
-	m_animProps.loop = edPtr->Props.IsPropChecked(19);
+	animProps.loop = edPtr->Props.IsPropChecked(19);
 
 	auto frameInterp = edPtr->Props.GetPropertyStr(20);
 	if (frameInterp == _T("Always"))
-		m_animProps.frameInterp = FrameInterpolation_Always;
+		animProps.frameInterp = FrameInterpolation_Always;
 	else if (frameInterp == _T("Sometimes"))
-		m_animProps.frameInterp = FrameInterpolation_Sometimes;
+		animProps.frameInterp = FrameInterpolation_Sometimes;
 	else
-		m_animProps.frameInterp = FrameInterpolation_Never;
+		animProps.frameInterp = FrameInterpolation_Never;
 
-	m_animProps.animSpeed = edPtr->Props.GetPropertyNum(21);
-	m_animProps.animInterpSpeed = std::max<float64>(edPtr->Props.GetPropertyNum(22), 0.0);
+	animProps.animSpeed = edPtr->Props.GetPropertyNum(21);
+	animProps.animInterpSpeed = std::max<float64>(edPtr->Props.GetPropertyNum(22), 0.0);
 
-	m_lightingProps.ambient = (uint32)edPtr->Props.GetPropertyNum(26);
-	m_lightingProps.diffuse = (uint32)edPtr->Props.GetPropertyNum(27);
-	m_lightingProps.fogColor = (uint32)edPtr->Props.GetPropertyNum(28);
-	m_lightingProps.dirX = edPtr->Props.GetPropertyNum(30);
-	m_lightingProps.dirY = edPtr->Props.GetPropertyNum(31);
-	m_lightingProps.dirZ = edPtr->Props.GetPropertyNum(32);
-	m_lightingProps.fogDist = edPtr->Props.GetPropertyNum(34);
+	lightingProps.ambient = (uint32)edPtr->Props.GetPropertyNum(26);
+	lightingProps.diffuse = (uint32)edPtr->Props.GetPropertyNum(27);
+	lightingProps.fogColor = (uint32)edPtr->Props.GetPropertyNum(28);
+	lightingProps.dirX = edPtr->Props.GetPropertyNum(30);
+	lightingProps.dirY = edPtr->Props.GetPropertyNum(31);
+	lightingProps.dirZ = edPtr->Props.GetPropertyNum(32);
+	lightingProps.fogDist = edPtr->Props.GetPropertyNum(34);
 
-	m_cameraProps.proj = edPtr->Props.GetPropertyStr(38) == _T("Perspective") ? CameraProjection_Perspective : CameraProjection_Orthographic;
-	m_cameraProps.fov = edPtr->Props.GetPropertyNum(40);
-	m_cameraProps.nearClip = edPtr->Props.GetPropertyNum(41);
-	m_cameraProps.farClip = edPtr->Props.GetPropertyNum(42);
-	m_cameraProps.x = edPtr->Props.GetPropertyNum(44);
-	m_cameraProps.y = edPtr->Props.GetPropertyNum(45);
-	m_cameraProps.z = edPtr->Props.GetPropertyNum(46);
-	m_cameraProps.yaw = edPtr->Props.GetPropertyNum(48);
-	m_cameraProps.pitch = edPtr->Props.GetPropertyNum(49);
-	m_cameraProps.roll = edPtr->Props.GetPropertyNum(50);
+	cameraProps.proj = edPtr->Props.GetPropertyStr(38) == _T("Perspective") ? CameraProjection_Perspective : CameraProjection_Orthographic;
+	cameraProps.fov = edPtr->Props.GetPropertyNum(40);
+	cameraProps.nearClip = edPtr->Props.GetPropertyNum(41);
+	cameraProps.farClip = edPtr->Props.GetPropertyNum(42);
+	cameraProps.x = edPtr->Props.GetPropertyNum(44);
+	cameraProps.y = edPtr->Props.GetPropertyNum(45);
+	cameraProps.z = edPtr->Props.GetPropertyNum(46);
+	cameraProps.yaw = edPtr->Props.GetPropertyNum(48);
+	cameraProps.pitch = edPtr->Props.GetPropertyNum(49);
+	cameraProps.roll = edPtr->Props.GetPropertyNum(50);
 }
 
 
@@ -698,14 +698,14 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 		if (!anim.frames.empty())
 		{
 			auto startIndex = std::clamp<uint32>((uint32)m_currentFrame, 0, (uint32)anim.frames.size() - 1);
-			auto endIndex = std::clamp<uint32>(m_animProps.animSpeed >= 0.0 ? (uint32)m_currentFrame + 1 : (uint32)m_currentFrame - 1, 0, (uint32)anim.frames.size() - 1);
+			auto endIndex = std::clamp<uint32>(animProps.animSpeed >= 0.0 ? (uint32)m_currentFrame + 1 : (uint32)m_currentFrame - 1, 0, (uint32)anim.frames.size() - 1);
 
 			auto t = (float)(m_currentFrame - (int64)m_currentFrame);
 
 			const auto& startAnimFrame = anim.frames[startIndex];
 			const auto& endAnimFrame = anim.frames[endIndex];
 			// Calculate current bone transforms, based on interpolation setting:
-			switch (m_animProps.frameInterp)
+			switch (animProps.frameInterp)
 			{
 			case FrameInterpolation_Always:
 			case FrameInterpolation_Sometimes:
@@ -727,7 +727,7 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 					bone.interpTransform.scaleY = Lerp(startTransform.scaleY, endTransform.scaleY, t);
 					bone.interpTransform.scaleZ = Lerp(startTransform.scaleZ, endTransform.scaleZ, t);
 
-					if (m_animProps.frameInterp == FrameInterpolation_Always)
+					if (animProps.frameInterp == FrameInterpolation_Always)
 					{
 						bone.finalTransform.x = Lerp(bone.prevInterpTransform.x, bone.interpTransform.x, interpT);
 						bone.finalTransform.y = Lerp(bone.prevInterpTransform.y, bone.interpTransform.y, interpT);
@@ -762,15 +762,15 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 
 			if (m_animPlaying)
 			{
-				auto step = (1.0 / baseFPS) * mesh.animFPS * m_animProps.animSpeed * mvtTimerCoef;
+				auto step = (1.0 / baseFPS) * mesh.animFPS * animProps.animSpeed * mvtTimerCoef;
 				m_currentFrame += step;
-				m_currentAnimInterp += abs(step * m_animProps.animInterpSpeed);
+				m_currentAnimInterp += abs(step * animProps.animInterpSpeed);
 				if (m_currentAnimInterp > 1.0)
 					m_currentAnimInterp = 1.0;
 
 				if (m_currentFrame >= anim.frames.size())
 				{
-					if (m_animProps.loop)
+					if (animProps.loop)
 					{
 						for (auto& bone : mesh.bones)
 							bone.prevInterpTransform = bone.finalTransform;
@@ -784,7 +784,7 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 				}
 				else if (m_currentFrame < 0.0)
 				{
-					if (m_animProps.loop)
+					if (animProps.loop)
 					{
 						for (auto& bone : mesh.bones)
 							bone.prevInterpTransform = bone.finalTransform;
@@ -796,7 +796,7 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 					{
 						m_currentFrame = 0.0;
 					}
-					m_currentFrame = m_animProps.loop ? (float64)anim.frames.size() - 1.0 : 0.0;
+					m_currentFrame = animProps.loop ? (float64)anim.frames.size() - 1.0 : 0.0;
 				}
 			}
 		}
@@ -1143,19 +1143,19 @@ bool RenderContext::IsAnimPlaying()
 void RenderContext::WorldViewProj(Matrix& out, Matrix& outNormal)
 {
 	Matrix world;
-	MatrixTransform(m_meshProps.transform, world, &outNormal);
+	MatrixTransform(meshProps.transform, world, &outNormal);
 
 	Matrix view;
-	MatrixTranslation(-m_cameraProps.x, -m_cameraProps.y, -m_cameraProps.z, view);
+	MatrixTranslation(-cameraProps.x, -cameraProps.y, -cameraProps.z, view);
 
 	Matrix yawMat;
-	MatrixYaw(m_cameraProps.yaw, yawMat);
+	MatrixYaw(cameraProps.yaw, yawMat);
 
 	Matrix pitchMat;
-	MatrixPitch(m_cameraProps.pitch, pitchMat);
+	MatrixPitch(cameraProps.pitch, pitchMat);
 
 	Matrix rollMat;
-	MatrixRoll(m_cameraProps.roll, rollMat);
+	MatrixRoll(cameraProps.roll, rollMat);
 
 	Matrix angleMat;
 	MatrixMultiply(pitchMat, yawMat, angleMat);
@@ -1163,10 +1163,10 @@ void RenderContext::WorldViewProj(Matrix& out, Matrix& outNormal)
 	MatrixMultiply(angleMat, view, view);
 
 	Matrix proj;
-	if (m_cameraProps.proj == CameraProjection_Perspective)
-		MatrixPerspective(m_cameraProps.fov, (float)m_width / (float)m_height, m_cameraProps.nearClip, m_cameraProps.farClip, proj);
+	if (cameraProps.proj == CameraProjection_Perspective)
+		MatrixPerspective(cameraProps.fov, (float)m_width / (float)m_height, cameraProps.nearClip, cameraProps.farClip, proj);
 	else
-		MatrixOrthographic(m_cameraProps.fov, (float)m_width / (float)m_height, m_cameraProps.nearClip, m_cameraProps.farClip, proj);
+		MatrixOrthographic(cameraProps.fov, (float)m_width / (float)m_height, cameraProps.nearClip, cameraProps.farClip, proj);
 
 	MatrixMultiply(view, world, out);
 	MatrixMultiply(proj, out, out);

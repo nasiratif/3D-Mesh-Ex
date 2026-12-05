@@ -13,33 +13,33 @@ int Extension::GetHeight()
 
 float Extension::GetYaw()
 {
-	return renderCtx.m_meshProps.transform.yaw;
+	return renderCtx.meshProps.transform.yaw;
 }
 
 float Extension::GetPitch()
 {
-	return renderCtx.m_meshProps.transform.pitch;
+	return renderCtx.meshProps.transform.pitch;
 }
 
 float Extension::GetRoll()
 {
-	return renderCtx.m_meshProps.transform.roll;
+	return renderCtx.meshProps.transform.roll;
 }
 
 
 float Extension::GetScaleX()
 {
-	return renderCtx.m_meshProps.transform.scaleX;
+	return renderCtx.meshProps.transform.scaleX;
 }
 
 float Extension::GetScaleY()
 {
-	return renderCtx.m_meshProps.transform.scaleY;
+	return renderCtx.meshProps.transform.scaleY;
 }
 
 float Extension::GetScaleZ()
 {
-	return renderCtx.m_meshProps.transform.scaleZ;
+	return renderCtx.meshProps.transform.scaleZ;
 }
 
 
@@ -158,7 +158,7 @@ int Extension::GetCurrentAnimIndex()
 
 float Extension::GetAnimSpeed()
 {
-	return (float)renderCtx.m_animProps.animSpeed;
+	return (float)renderCtx.animProps.animSpeed;
 }
 
 float Extension::GetCurrentAnimFrame()
@@ -236,93 +236,93 @@ int Extension::GetProjectedBoneY(int bone, int subset)
 
 int Extension::GetAmbientColor()
 {
-	return (int)renderCtx.m_lightingProps.ambient;
+	return (int)renderCtx.lightingProps.ambient;
 }
 
 int Extension::GetDiffuseColor()
 {
-	return (int)renderCtx.m_lightingProps.diffuse;
+	return (int)renderCtx.lightingProps.diffuse;
 }
 
 int Extension::GetFogColor()
 {
-	return (int)renderCtx.m_lightingProps.fogColor;
+	return (int)renderCtx.lightingProps.fogColor;
 }
 
 
 float Extension::GetLightDirX()
 {
-	return renderCtx.m_lightingProps.dirX;
+	return renderCtx.lightingProps.dirX;
 }
 
 float Extension::GetLightDirY()
 {
-	return renderCtx.m_lightingProps.dirY;
+	return renderCtx.lightingProps.dirY;
 }
 
 float Extension::GetLightDirZ()
 {
-	return renderCtx.m_lightingProps.dirZ;
+	return renderCtx.lightingProps.dirZ;
 }
 
 
 float Extension::GetFogDistance()
 {
-	return renderCtx.m_lightingProps.fogDist;
+	return renderCtx.lightingProps.fogDist;
 }
 
 
 float Extension::GetFOV()
 {
-	return renderCtx.m_cameraProps.fov;
+	return renderCtx.cameraProps.fov;
 }
 
 float Extension::GetNearClip()
 {
-	return renderCtx.m_cameraProps.nearClip;
+	return renderCtx.cameraProps.nearClip;
 }
 
 float Extension::GetFarClip()
 {
-	return renderCtx.m_cameraProps.farClip;
+	return renderCtx.cameraProps.farClip;
 }
 
 
 float Extension::GetCameraPosX()
 {
-	return renderCtx.m_cameraProps.x;
+	return renderCtx.cameraProps.x;
 }
 
 float Extension::GetCameraPosY()
 {
-	return renderCtx.m_cameraProps.y;
+	return renderCtx.cameraProps.y;
 }
 
 float Extension::GetCameraPosZ()
 {
-	return renderCtx.m_cameraProps.z;
+	return renderCtx.cameraProps.z;
 }
 
 
 float Extension::GetCameraYaw()
 {
-	return renderCtx.m_cameraProps.yaw;
+	return renderCtx.cameraProps.yaw;
 }
 
 float Extension::GetCameraPitch()
 {
-	return renderCtx.m_cameraProps.pitch;
+	return renderCtx.cameraProps.pitch;
 }
 
 float Extension::GetCameraRoll()
 {
-	return renderCtx.m_cameraProps.roll;
+	return renderCtx.cameraProps.roll;
 }
 
 
 float Extension::GetAnimInterpSpeed()
 {
-	return (float)renderCtx.m_animProps.animInterpSpeed;
+	return (float)renderCtx.animProps.animInterpSpeed;
 }
 
 

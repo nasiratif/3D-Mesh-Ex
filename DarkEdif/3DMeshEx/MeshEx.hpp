@@ -504,10 +504,10 @@ namespace MeshEx
 
 		void OnDeviceLoss();
 
-		MeshProps m_meshProps;
-		AnimationProps m_animProps;
-		LightingProps m_lightingProps;
-		CameraProps m_cameraProps;
+		MeshProps meshProps;
+		AnimationProps animProps;
+		LightingProps lightingProps;
+		CameraProps cameraProps;
 	private:
 		static Matrix s_identityMatrix;
 	private:
