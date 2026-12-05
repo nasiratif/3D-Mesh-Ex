@@ -112,7 +112,7 @@ uint32 GlobalContext::LoadMesh(const wchar* fileName)
 			return (uint32)mesh.index; // already exists!
 
 	auto ret = MEX_UNDEFINED;
-	auto m_meshID = MEX_UNDEFINED;
+	auto meshID = MEX_UNDEFINED;
 
 	Mesh* mesh;
 	// Would rather prefer to use Fusion's file opening functions, hence why I'm using a custom stream rather than ufbx_load_file
@@ -143,9 +143,9 @@ uint32 GlobalContext::LoadMesh(const wchar* fileName)
 	if (!scene)
 		goto finished;
 
-	m_meshID = (uint32)m_meshes.size();
+	meshID = (uint32)m_meshes.size();
 	mesh = &m_meshes.emplace_back();
-	mesh->index = (int32)m_meshID;
+	mesh->index = (int32)meshID;
 	mesh->globalCtx = this;
 	std::wcsncpy(mesh->fileName, fileName, MEX_MAX_FILENAME_CHARS);
 	mesh->fileName[MEX_MAX_FILENAME_CHARS] = '\0'; // wcsncpy does not null-terminate if the string is larger than the buffer :(
@@ -469,19 +469,19 @@ uint32 GlobalContext::LoadMesh(const wchar* fileName)
 	if (!mesh->ResetDriverResources())
 		goto finished;
 
-	ret = m_meshID;
+	ret = meshID;
 finished:
 	if (scene)
 		ufbx_free_scene(scene);
-	if (ret == MEX_UNDEFINED && m_meshID != MEX_UNDEFINED)
-		ReleaseMesh(m_meshID);
+	if (ret == MEX_UNDEFINED && meshID != MEX_UNDEFINED)
+		ReleaseMesh(meshID);
 
 	return ret;
 }
 
-void GlobalContext::ReleaseMesh(uint32 m_meshID)
+void GlobalContext::ReleaseMesh(uint32 meshID)
 {
-	auto& mesh = GetMesh(m_meshID);
+	auto& mesh = GetMesh(meshID);
 
 	mesh.ReleaseDriverResources();
 	if (!mesh.subsets.empty())
@@ -500,7 +500,7 @@ void GlobalContext::ReleaseMesh(uint32 m_meshID)
 		mesh.anims.clear();
 
 	mesh.animFPS = 0.0;
-	m_meshes.erase(m_meshes.begin() + m_meshID);
+	m_meshes.erase(m_meshes.begin() + meshID);
 }
 
 
