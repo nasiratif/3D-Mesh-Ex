@@ -21,7 +21,7 @@ public:
 	Edif::Runtime Runtime;
 
 	static const int MinimumBuild = 296;
-	static const int Version = 4;
+	static const int Version = 5;
 
 	// Warning: OEFLAGS/OEPREFS cannot be freely modified when you have used them in MFAs.
 	static constexpr OEFLAGS OEFLAGS = OEFLAGS::MANUAL_DISPLAY_EXT | OEFLAGS::VALUES | OEFLAGS::MOVEMENTS | OEFLAGS::SPRITES | OEFLAGS::RUN_BEFORE_FADE_IN;

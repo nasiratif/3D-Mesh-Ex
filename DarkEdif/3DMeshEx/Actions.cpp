@@ -23,33 +23,33 @@ void Extension::ReplaceTexture(int textureID, const TCHAR* fileName)
 
 void Extension::SetYaw(float yaw)
 {
-	renderCtx.meshProps.transform.yaw = yaw;
+	renderCtx.m_meshProps.transform.yaw = yaw;
 }
 
 void Extension::SetPitch(float pitch)
 {
-	renderCtx.meshProps.transform.pitch = pitch;
+	renderCtx.m_meshProps.transform.pitch = pitch;
 }
 
 void Extension::SetRoll(float roll)
 {
-	renderCtx.meshProps.transform.roll = roll;
+	renderCtx.m_meshProps.transform.roll = roll;
 }
 
 
 void Extension::SetScaleX(float x)
 {
-	renderCtx.meshProps.transform.scaleX = x;
+	renderCtx.m_meshProps.transform.scaleX = x;
 }
 
 void Extension::SetScaleY(float y)
 {
-	renderCtx.meshProps.transform.scaleY = y;
+	renderCtx.m_meshProps.transform.scaleY = y;
 }
 
 void Extension::SetScaleZ(float z)
 {
-	renderCtx.meshProps.transform.scaleZ = z;
+	renderCtx.m_meshProps.transform.scaleZ = z;
 }
 
 
@@ -58,7 +58,7 @@ void Extension::SetTexFilter(int filter)
 	if (filter < 0 || filter >= MeshEx::MeshFiltering_Max)
 		return;
 
-	renderCtx.meshProps.filtering = (MeshEx::MeshFiltering)filter;
+	renderCtx.m_meshProps.filtering = (MeshEx::MeshFiltering)filter;
 }
 
 void Extension::SetUVAddress(int mode)
@@ -66,13 +66,13 @@ void Extension::SetUVAddress(int mode)
 	if (mode < 0 || mode >= MeshEx::MeshAddressing_Max)
 		return;
 
-	renderCtx.meshProps.addressMode = (MeshEx::MeshAddressing)mode;
+	renderCtx.m_meshProps.addressMode = (MeshEx::MeshAddressing)mode;
 }
 
 
 void Extension::SetWireframe(int wireframe)
 {
-	renderCtx.meshProps.wireframe = wireframe != 0;
+	renderCtx.m_meshProps.wireframe = wireframe != 0;
 }
 
 void Extension::SetCullMode(int mode)
@@ -80,7 +80,7 @@ void Extension::SetCullMode(int mode)
 	if (mode < 0 || mode >= MeshEx::MeshCull_Max)
 		return;
 
-	renderCtx.meshProps.cull = (MeshEx::MeshCull)mode;
+	renderCtx.m_meshProps.cull = (MeshEx::MeshCull)mode;
 }
 
 
@@ -182,7 +182,7 @@ void Extension::StopAnim()
 
 void Extension::SetLoop(int loop)
 {
-	renderCtx.animProps.loop = loop != 0;
+	renderCtx.m_animProps.loop = loop != 0;
 }
 
 void Extension::SetFrameInterp(int mode)
@@ -190,7 +190,7 @@ void Extension::SetFrameInterp(int mode)
 	if (mode < 0 || mode >= MeshEx::FrameInterpolation_Max)
 		return;
 
-	renderCtx.animProps.frameInterp = (MeshEx::FrameInterpolation)mode;
+	renderCtx.m_animProps.frameInterp = (MeshEx::FrameInterpolation)mode;
 }
 
 
@@ -201,7 +201,7 @@ void Extension::SetAnim(int anim)
 
 void Extension::SetAnimSpeed(float speed)
 {
-	renderCtx.animProps.animSpeed = speed;
+	renderCtx.m_animProps.animSpeed = speed;
 }
 
 void Extension::SetAnimFrame(float frame)
@@ -212,39 +212,39 @@ void Extension::SetAnimFrame(float frame)
 
 void Extension::SetAmbientColor(unsigned int color)
 {
-	renderCtx.lightingProps.ambient = color;
+	renderCtx.m_lightingProps.ambient = color;
 }
 
 void Extension::SetDiffuseColor(unsigned int color)
 {
-	renderCtx.lightingProps.diffuse = color;
+	renderCtx.m_lightingProps.diffuse = color;
 }
 
 void Extension::SetFogColor(unsigned int color)
 {
-	renderCtx.lightingProps.fogColor = color;
+	renderCtx.m_lightingProps.fogColor = color;
 }
 
 
 void Extension::SetLightDirX(float x)
 {
-	renderCtx.lightingProps.dirX = x;
+	renderCtx.m_lightingProps.dirX = x;
 }
 
 void Extension::SetLightDirY(float y)
 {
-	renderCtx.lightingProps.dirY = y;
+	renderCtx.m_lightingProps.dirY = y;
 }
 
 void Extension::SetLightDirZ(float z)
 {
-	renderCtx.lightingProps.dirZ = z;
+	renderCtx.m_lightingProps.dirZ = z;
 }
 
 
 void Extension::SetFogDistance(float dist)
 {
-	renderCtx.lightingProps.fogDist = dist;
+	renderCtx.m_lightingProps.fogDist = dist;
 }
 
 
@@ -254,62 +254,62 @@ void Extension::SetProjection(int projection)
 	if (projection < 0 || projection >= MeshEx::CameraProjection_Max)
 		return;
 
-	renderCtx.cameraProps.proj = (MeshEx::CameraProjection)projection;
+	renderCtx.m_cameraProps.proj = (MeshEx::CameraProjection)projection;
 }
 
 
 void Extension::SetFOV(float fov)
 {
-	renderCtx.cameraProps.fov = fov;
+	renderCtx.m_cameraProps.fov = fov;
 }
 
 void Extension::SetNearClip(float nearClip)
 {
-	renderCtx.cameraProps.nearClip = nearClip;
+	renderCtx.m_cameraProps.nearClip = nearClip;
 }
 
 void Extension::SetFarClip(float farClip)
 {
-	renderCtx.cameraProps.farClip = farClip;
+	renderCtx.m_cameraProps.farClip = farClip;
 }
 
 
 
 void Extension::SetCameraPosX(float x)
 {
-	renderCtx.cameraProps.x = x;
+	renderCtx.m_cameraProps.x = x;
 }
 
 void Extension::SetCameraPosY(float y)
 {
-	renderCtx.cameraProps.y = y;
+	renderCtx.m_cameraProps.y = y;
 }
 
 void Extension::SetCameraPosZ(float z)
 {
-	renderCtx.cameraProps.z = z;
+	renderCtx.m_cameraProps.z = z;
 }
 
 
 void Extension::SetCameraYaw(float yaw)
 {
-	renderCtx.cameraProps.yaw = yaw;
+	renderCtx.m_cameraProps.yaw = yaw;
 }
 
 void Extension::SetCameraPitch(float pitch)
 {
-	renderCtx.cameraProps.pitch = pitch;
+	renderCtx.m_cameraProps.pitch = pitch;
 }
 
 void Extension::SetCameraRoll(float roll)
 {
-	renderCtx.cameraProps.roll = roll;
+	renderCtx.m_cameraProps.roll = roll;
 }
 
 
 void Extension::SetAnimInterpSpeed(float speed)
 {
-	renderCtx.animProps.animInterpSpeed = std::max<float64>(speed, 0.0);
+	renderCtx.m_animProps.animInterpSpeed = std::max<float64>(speed, 0.0);
 }
 
 

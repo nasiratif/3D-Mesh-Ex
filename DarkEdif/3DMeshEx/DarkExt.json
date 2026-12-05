@@ -8,7 +8,7 @@
 		"About": {
 			"Name": "3D Mesh Ex",
 			"Author": "Nassic :)",
-			"Comment": "A modern alternative to the 3D Mesh object (\u00A9 Erik G.) to render .obj/.fbx meshes in your Fusion applications.\nRequires HWA runtime (D3D9/11). (v1.0)",
+			"Comment": "A modern alternative to the 3D Mesh object (\u00A9 Erik G.) to render .obj/.fbx meshes in your Fusion applications.\nRequires HWA runtime (D3D9/11). (v1.0.1)",
 			"Copyright": "Copyright \u00A9 2026 Nasir 'Nassic' W.",
 			"Help": "Help/3D Mesh Ex/3DMeshEx.html",
 			"URL": "https://community.clickteam.com/user/36199-nasirfoxx/"

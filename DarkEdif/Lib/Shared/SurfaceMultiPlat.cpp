@@ -105,6 +105,8 @@ bool DarkEdif::Rect::Normalize() {
 }
 void DarkEdif::Rect::Validate() const
 {
+	// Nassic: as of this commit, DarkEdif's display features is still in beta and this code below results in a stack overflow:
+	/*
 	if (left < right && top < bottom)
 		return;
 	Rect corrected = *this;
@@ -115,6 +117,7 @@ void DarkEdif::Rect::Validate() const
 		LOGF(_T("Invalid rectangle was found: rect %s should have been rect %s.\n"),
 			ToCoordString().c_str(), corrected.ToCoordString().c_str());
 	}
+	*/
 }
 DarkEdif::Size DarkEdif::Rect::GetSize() const {
 	return Size{ (int)Width(), (int)Height() };
@@ -289,7 +292,7 @@ std::unique_ptr<DarkEdif::CollisionMask> DarkEdif::CollisionMask::Create(std::in
 		mask->intern->widthBytes = lineWidth;
 		mask->intern->xSpot = xSpot;
 		mask->intern->ySpot = ySpot;
-		mask->intern->rect = DarkEdif::Rect{ -64, -100, 32, 32, true };
+		mask->intern->rect = DarkEdif::Rect{ 0, 0, 0, 0, true };
 	}
 	return mask;
 }
