@@ -77,8 +77,10 @@ typedef void* File;
 
 namespace MeshEx
 {
-	// Global context for the extension, namely it holds mesh data and uses it as a cache
+	// Runtime global context holding shared/cached data across all instances of the extension (e.g loaded meshes, textures etc)
 	class GlobalContext;
+	// Render context for each individual mesh instance
+	class RenderContext;
 
 	// File direction, for file I/O functions
 	enum FileDirection : uint8
@@ -333,7 +335,6 @@ namespace MeshEx
 #endif
 	};
 
-	// Runtime global context holding shared data across all instances of the extension
 	class GlobalContext
 	{
 	public:
@@ -375,63 +376,62 @@ namespace MeshEx
 		// Does the graphics driver need to be reset? (think D3D9 device loss)
 		bool NeedReset();
 	private:
-		bool inited = false;
-		bool needReset = false;
-		std::vector<Mesh> meshes;
-		std::vector<Texture> textures;
+		bool m_inited = false;
+		bool m_needReset = false;
+		std::vector<Mesh> m_meshes;
+		std::vector<Texture> m_textures;
 	public:
 #ifdef _WIN32
-		SurfaceDriver driverType = SurfaceDriver::DIB;
+		SurfaceDriver m_driverType = SurfaceDriver::DIB;
 		// Should always be set to Fusion's device
 		union
 		{
-			IDirect3DDevice9* d3d9Device = nullptr;
-			ID3D11Device* d3d11Device;
+			IDirect3DDevice9* m_d3d9Device = nullptr;
+			ID3D11Device* m_d3d11Device;
 		};
-		IDirect3DStateBlock9* d3d9SB = nullptr;
-		ID3D11DeviceContext* d3d11Ctx = nullptr;
-		ID3D11Buffer* d3d11VCBuffer = nullptr;
-		ID3D11Buffer* d3d11PCBuffer = nullptr;
+		IDirect3DStateBlock9* m_d3d9SB = nullptr;
+		ID3D11DeviceContext* m_d3d11Ctx = nullptr;
+		ID3D11Buffer* m_d3d11VCBuffer = nullptr;
+		ID3D11Buffer* m_d3d11PCBuffer = nullptr;
 		union
 		{
-			IDirect3DVertexDeclaration9* d3d9VDec = nullptr;
-			ID3D11InputLayout* d3d11ILayout;
+			IDirect3DVertexDeclaration9* m_d3d9VDec = nullptr;
+			ID3D11InputLayout* m_d3d11ILayout;
 		};
-		ID3D11DepthStencilState* d3d11DSS = nullptr;
+		ID3D11DepthStencilState* m_d3d11DSS = nullptr;
 		// Stores bone matrices packed into a texture
 		// This is more efficient than naively storing an array of float4x4s in the shader
 		union
 		{
-			IDirect3DTexture9* d3d9DeformTex = nullptr;
-			ID3D11Texture2D* d3d11DeformTex;
+			IDirect3DTexture9* m_d3d9DeformTex = nullptr;
+			ID3D11Texture2D* m_d3d11DeformTex;
 		};
-		ID3D11ShaderResourceView* d3d11DeformSRV = nullptr;
+		ID3D11ShaderResourceView* m_d3d11DeformSRV = nullptr;
 		union
 		{
-			IDirect3DVertexShader9* d3d9StaticShader = nullptr;
-			ID3D11VertexShader* d3d11StaticShader;
-		};
-		union
-		{
-			IDirect3DVertexShader9* d3d9SkinningShader = nullptr;
-			ID3D11VertexShader* d3d11SkinningShader;
+			IDirect3DVertexShader9* m_d3d9StaticShader = nullptr;
+			ID3D11VertexShader* m_d3d11StaticShader;
 		};
 		union
 		{
-			IDirect3DPixelShader9* d3d9TexShader = nullptr;
-			ID3D11PixelShader* d3d11TexShader;
+			IDirect3DVertexShader9* m_d3d9SkinningShader = nullptr;
+			ID3D11VertexShader* m_d3d11SkinningShader;
 		};
 		union
 		{
-			IDirect3DPixelShader9* d3d9ColorShader = nullptr;
-			ID3D11PixelShader* d3d11ColorShader;
+			IDirect3DPixelShader9* m_d3d9TexShader = nullptr;
+			ID3D11PixelShader* m_d3d11TexShader;
 		};
-		ID3D11SamplerState* d3d11PointClampSampler = nullptr;
-		ID3D11BlendState* d3d11BState = nullptr;
+		union
+		{
+			IDirect3DPixelShader9* m_d3d9ColorShader = nullptr;
+			ID3D11PixelShader* m_d3d11ColorShader;
+		};
+		ID3D11SamplerState* m_d3d11PointClampSampler = nullptr;
+		ID3D11BlendState* m_d3d11BState = nullptr;
 #endif
 	};
 
-	// Render context for each individual mesh instance
 	class RenderContext
 	{
 	public:
@@ -504,13 +504,13 @@ namespace MeshEx
 
 		void OnDeviceLoss();
 
-		MeshProps meshProps;
-		AnimationProps animProps;
-		LightingProps lightingProps;
-		CameraProps cameraProps;
+		MeshProps m_meshProps;
+		AnimationProps m_animProps;
+		LightingProps m_lightingProps;
+		CameraProps m_cameraProps;
 	private:
-		static Matrix identityMatrix;
-
+		static Matrix s_identityMatrix;
+	private:
 		void WorldViewProj(Matrix& out, Matrix& outNormal);
 		void UpdateBoneTransforms(Mesh& mesh, uint32 boneID, Matrix parentTransform, Matrix parentNormal);
 		void UpdateSubsetDeforms(Mesh& mesh, const Subset& subset, uint32 boneID);
@@ -532,61 +532,64 @@ namespace MeshEx
 		// Convert a Y coordinate ranging from -1.0:1.0 to an integer from 0:height
 		inline int32 ScreenSpaceY(float32 y);
 
-		bool inited = false;
-		bool meshLoaded = false;
-		bool renderOffscreen = false;
+	private:
+		bool m_inited = false;
+		bool m_meshLoaded = false;
+		bool m_renderOffscreen = false;
 
 		// Currently loaded mesh ID
-		uint32 meshID = MEX_UNDEFINED;
-		std::vector<uint32> textureIDs;
+		uint32 m_meshID = MEX_UNDEFINED;
+		std::vector<uint32> m_textureIDs;
 
-		std::vector<Transform> subsetTransforms;
-		std::vector<float32> subsetAABBs;
+		std::vector<Transform> m_subsetTransforms;
+		std::vector<float32> m_subsetAABBs;
 
-		bool animPlaying = false;
-		int32 currentAnim = 0;
-		float64 currentFrame = 0.0f;
+		bool m_animPlaying = false;
+		int32 m_currentAnim = 0;
+		float64 m_currentFrame = 0.0f;
 		// Used on "Always" frame interpolation
-		float64 currentAnimInterp = 0.0;
+		float64 m_currentAnimInterp = 0.0;
 
 		// World-view-projection matrices
-		Matrix wvp, wNormal;
+		Matrix m_wvp, m_wNormal;
 		// Bone transformation matrices
-		Matrix boneTransforms[MEX_MAX_BONES];
-		Matrix boneTransformsNormal[MEX_MAX_BONES];
+		Matrix m_boneTransforms[MEX_MAX_BONES];
+		Matrix m_boneTransformsNormal[MEX_MAX_BONES];
 		// Final bone skinning matrices
-		Matrix currentSubsetDeforms[MEX_MAX_BONES];
+		Matrix m_currentSubsetDeforms[MEX_MAX_BONES];
 
-		int32 width = 0;
-		int32 height = 0;
+		// Surface width
+		int32 m_width = 0;
+		// Surface height
+		int32 m_height = 0;
 
-		GlobalContext* globalCtx = nullptr;
+		GlobalContext* m_globalCtx = nullptr;
 #ifdef _WIN32
-		cSurface surf;
+		cSurface m_surf;
 		union
 		{
-			IDirect3DSurface9* d3d9DepthBuffer = nullptr;
-			ID3D11DepthStencilView* d3d11DepthBuffer;
+			IDirect3DSurface9* m_d3d9DepthBuffer = nullptr;
+			ID3D11DepthStencilView* m_d3d11DepthBuffer;
 		};
-		ID3D11Texture2D* d3d11DepthBufferTex = nullptr;
+		ID3D11Texture2D* m_d3d11DepthBufferTex = nullptr;
 		union
 		{
-			IDirect3DSurface9* d3d9CMask = nullptr;
-			ID3D11Texture2D* d3d11CMask;
+			IDirect3DSurface9* m_d3d9CMask = nullptr;
+			ID3D11Texture2D* m_d3d11CMask;
 		};
-		ID3D11SamplerState* d3d11Sampler = nullptr;
-		ID3D11RasterizerState* d3d11RState = nullptr;
+		ID3D11SamplerState* m_d3d11Sampler = nullptr;
+		ID3D11RasterizerState* m_d3d11RState = nullptr;
 
-		MeshFiltering prevFiltering = MeshFiltering_Bilinear;
-		MeshAddressing prevAddressMode = MeshAddressing_Wrap;
+		MeshFiltering m_prevFiltering = MeshFiltering_Bilinear;
+		MeshAddressing m_prevAddressMode = MeshAddressing_Wrap;
 
-		bool prevWireframe = false;
-		MeshCull prevCull = MeshCull_Back;
+		bool m_prevWireframe = false;
+		MeshCull m_prevCull = MeshCull_Back;
 #endif
-		std::unique_ptr<DarkEdif::CollisionMask> cMask;
+		std::unique_ptr<DarkEdif::CollisionMask> m_cMask;
 		// Used to determine whether the collision mask should be updated
 		// This is set every time the mesh is rendered
-		bool updateCMask = true;
+		bool m_updateCMask = true;
 	};
 
 	void PlatformConvertMatrix(Matrix matrix, Matrix& out);

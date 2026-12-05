@@ -5,7 +5,7 @@
 
 namespace MeshEx
 {
-	Matrix RenderContext::identityMatrix;
+	Matrix RenderContext::s_identityMatrix;
 }
 
 using namespace MeshEx;
@@ -98,8 +98,8 @@ inline void ScaleUFBXTransform(T& dest, ufbx_real units)
 
 GlobalContext::~GlobalContext()
 {
-	while (!meshes.empty())
-		ReleaseMesh(meshes.size() - 1);
+	while (!m_meshes.empty())
+		ReleaseMesh(m_meshes.size() - 1);
 
 	ReleaseDriverResources();
 }
@@ -107,12 +107,12 @@ GlobalContext::~GlobalContext()
 
 uint32 GlobalContext::LoadMesh(const wchar* fileName)
 {
-	for (auto& mesh : meshes)
+	for (auto& mesh : m_meshes)
 		if (std::wcscmp(mesh.fileName, fileName) == 0)
 			return (uint32)mesh.index; // already exists!
 
 	auto ret = MEX_UNDEFINED;
-	auto meshID = MEX_UNDEFINED;
+	auto m_meshID = MEX_UNDEFINED;
 
 	Mesh* mesh;
 	// Would rather prefer to use Fusion's file opening functions, hence why I'm using a custom stream rather than ufbx_load_file
@@ -143,9 +143,9 @@ uint32 GlobalContext::LoadMesh(const wchar* fileName)
 	if (!scene)
 		goto finished;
 
-	meshID = (uint32)meshes.size();
-	mesh = &meshes.emplace_back();
-	mesh->index = (int32)meshID;
+	m_meshID = (uint32)m_meshes.size();
+	mesh = &m_meshes.emplace_back();
+	mesh->index = (int32)m_meshID;
 	mesh->globalCtx = this;
 	std::wcsncpy(mesh->fileName, fileName, MEX_MAX_FILENAME_CHARS);
 	mesh->fileName[MEX_MAX_FILENAME_CHARS] = '\0'; // wcsncpy does not null-terminate if the string is larger than the buffer :(
@@ -469,19 +469,19 @@ uint32 GlobalContext::LoadMesh(const wchar* fileName)
 	if (!mesh->ResetDriverResources())
 		goto finished;
 
-	ret = meshID;
+	ret = m_meshID;
 finished:
 	if (scene)
 		ufbx_free_scene(scene);
-	if (ret == MEX_UNDEFINED && meshID != MEX_UNDEFINED)
-		ReleaseMesh(meshID);
+	if (ret == MEX_UNDEFINED && m_meshID != MEX_UNDEFINED)
+		ReleaseMesh(m_meshID);
 
 	return ret;
 }
 
-void GlobalContext::ReleaseMesh(uint32 meshID)
+void GlobalContext::ReleaseMesh(uint32 m_meshID)
 {
-	auto& mesh = GetMesh(meshID);
+	auto& mesh = GetMesh(m_meshID);
 
 	mesh.ReleaseDriverResources();
 	if (!mesh.subsets.empty())
@@ -500,49 +500,49 @@ void GlobalContext::ReleaseMesh(uint32 meshID)
 		mesh.anims.clear();
 
 	mesh.animFPS = 0.0;
-	meshes.erase(meshes.begin() + meshID);
+	m_meshes.erase(m_meshes.begin() + m_meshID);
 }
 
 
 uint32 GlobalContext::AddTexture(const Texture& texture)
 {
-	if (textures.size() > UINT32_MAX)
+	if (m_textures.size() > UINT32_MAX)
 		return MEX_UNDEFINED;
 
-	auto id = (uint32)textures.size();
-	textures.emplace_back(texture);
+	auto id = (uint32)m_textures.size();
+	m_textures.emplace_back(texture);
 	return id;
 }
 
 
 uint32 GlobalContext::GetNumMeshes()
 {
-	return (uint32)meshes.size();
+	return (uint32)m_meshes.size();
 }
 
 Mesh& GlobalContext::GetMesh(uint32 index)
 {
-	return meshes[index];
+	return m_meshes[index];
 }
 
 
 uint32 GlobalContext::GetNumTextures()
 {
-	return (uint32)textures.size();
+	return (uint32)m_textures.size();
 }
 
 Texture& GlobalContext::GetTexture(uint32 index)
 {
-	return textures[index];
+	return m_textures[index];
 }
 
 
 bool GlobalContext::TextureExists(const Texture& texture, uint32& outID)
 {
 	outID = MEX_UNDEFINED;
-	for (std::size_t i = 0; i < textures.size(); ++i)
+	for (std::size_t i = 0; i < m_textures.size(); ++i)
 	{
-		const auto& other = textures[i];
+		const auto& other = m_textures[i];
 		if (texture.imageID == MEX_UNDEFINED16 && other.imageID == MEX_UNDEFINED16 ?
 			std::wcscmp(texture.fileName, other.fileName) == 0 :
 			texture.imageID == other.imageID)
@@ -557,7 +557,7 @@ bool GlobalContext::TextureExists(const Texture& texture, uint32& outID)
 
 bool GlobalContext::NeedReset()
 {
-	return needReset;
+	return m_needReset;
 }
 
 /*
@@ -568,19 +568,19 @@ bool GlobalContext::NeedReset()
 
 RenderContext::RenderContext()
 {
-	MatrixIdentity(identityMatrix);
-	std::memset(boneTransforms, 0x0, sizeof(boneTransforms));
-	std::memset(boneTransformsNormal, 0x0, sizeof(boneTransformsNormal));
-	std::memset(currentSubsetDeforms, 0x0, sizeof(currentSubsetDeforms));
+	MatrixIdentity(s_identityMatrix);
+	std::memset(m_boneTransforms, 0x0, sizeof(m_boneTransforms));
+	std::memset(m_boneTransformsNormal, 0x0, sizeof(m_boneTransformsNormal));
+	std::memset(m_currentSubsetDeforms, 0x0, sizeof(m_currentSubsetDeforms));
 }
 
 RenderContext::~RenderContext()
 {
-	if (!inited)
+	if (!m_inited)
 		return;
 
 	ReleaseDriverResources();
-	inited = false;
+	m_inited = false;
 }
 
 
@@ -588,68 +588,68 @@ void RenderContext::ReadProperties(const EDITDATA* edPtr)
 {
 	// These properties are being read by index rather than by name for performance reasons:
 
-	meshProps.transform.x = meshProps.transform.y = meshProps.transform.z = 0.0f;
-	meshProps.transform.yaw = edPtr->Props.GetPropertyNum(4);
-	meshProps.transform.pitch = edPtr->Props.GetPropertyNum(5);
-	meshProps.transform.roll = edPtr->Props.GetPropertyNum(6);
+	m_meshProps.transform.x = m_meshProps.transform.y = m_meshProps.transform.z = 0.0f;
+	m_meshProps.transform.yaw = edPtr->Props.GetPropertyNum(4);
+	m_meshProps.transform.pitch = edPtr->Props.GetPropertyNum(5);
+	m_meshProps.transform.roll = edPtr->Props.GetPropertyNum(6);
 
-	meshProps.transform.scaleX = edPtr->Props.GetPropertyNum(8);
-	meshProps.transform.scaleY = edPtr->Props.GetPropertyNum(9);
-	meshProps.transform.scaleZ = edPtr->Props.GetPropertyNum(10);
+	m_meshProps.transform.scaleX = edPtr->Props.GetPropertyNum(8);
+	m_meshProps.transform.scaleY = edPtr->Props.GetPropertyNum(9);
+	m_meshProps.transform.scaleZ = edPtr->Props.GetPropertyNum(10);
 
-	meshProps.filtering = edPtr->Props.GetPropertyStr(12) == _T("Point") ? MeshFiltering_Point : MeshFiltering_Bilinear;
-	meshProps.addressMode = edPtr->Props.GetPropertyStr(13) == _T("Wrap") ? MeshAddressing_Wrap : MeshAddressing_Clamp;
-	meshProps.wireframe = edPtr->Props.IsPropChecked(15);
+	m_meshProps.filtering = edPtr->Props.GetPropertyStr(12) == _T("Point") ? MeshFiltering_Point : MeshFiltering_Bilinear;
+	m_meshProps.addressMode = edPtr->Props.GetPropertyStr(13) == _T("Wrap") ? MeshAddressing_Wrap : MeshAddressing_Clamp;
+	m_meshProps.wireframe = edPtr->Props.IsPropChecked(15);
 
 	auto cullMode = edPtr->Props.GetPropertyStr(16);
 	if (cullMode == _T("Back-face"))
-		meshProps.cull = MeshCull_Back;
+		m_meshProps.cull = MeshCull_Back;
 	else if (cullMode == _T("Front-face"))
-		meshProps.cull = MeshCull_Front;
+		m_meshProps.cull = MeshCull_Front;
 	else
-		meshProps.cull = MeshCull_None;
+		m_meshProps.cull = MeshCull_None;
 
-	animProps.loop = edPtr->Props.IsPropChecked(19);
+	m_animProps.loop = edPtr->Props.IsPropChecked(19);
 
 	auto frameInterp = edPtr->Props.GetPropertyStr(20);
 	if (frameInterp == _T("Always"))
-		animProps.frameInterp = FrameInterpolation_Always;
+		m_animProps.frameInterp = FrameInterpolation_Always;
 	else if (frameInterp == _T("Sometimes"))
-		animProps.frameInterp = FrameInterpolation_Sometimes;
+		m_animProps.frameInterp = FrameInterpolation_Sometimes;
 	else
-		animProps.frameInterp = FrameInterpolation_Never;
+		m_animProps.frameInterp = FrameInterpolation_Never;
 
-	animProps.animSpeed = edPtr->Props.GetPropertyNum(21);
-	animProps.animInterpSpeed = std::max<float64>(edPtr->Props.GetPropertyNum(22), 0.0);
+	m_animProps.animSpeed = edPtr->Props.GetPropertyNum(21);
+	m_animProps.animInterpSpeed = std::max<float64>(edPtr->Props.GetPropertyNum(22), 0.0);
 
-	lightingProps.ambient = (uint32)edPtr->Props.GetPropertyNum(26);
-	lightingProps.diffuse = (uint32)edPtr->Props.GetPropertyNum(27);
-	lightingProps.fogColor = (uint32)edPtr->Props.GetPropertyNum(28);
-	lightingProps.dirX = edPtr->Props.GetPropertyNum(30);
-	lightingProps.dirY = edPtr->Props.GetPropertyNum(31);
-	lightingProps.dirZ = edPtr->Props.GetPropertyNum(32);
-	lightingProps.fogDist = edPtr->Props.GetPropertyNum(34);
+	m_lightingProps.ambient = (uint32)edPtr->Props.GetPropertyNum(26);
+	m_lightingProps.diffuse = (uint32)edPtr->Props.GetPropertyNum(27);
+	m_lightingProps.fogColor = (uint32)edPtr->Props.GetPropertyNum(28);
+	m_lightingProps.dirX = edPtr->Props.GetPropertyNum(30);
+	m_lightingProps.dirY = edPtr->Props.GetPropertyNum(31);
+	m_lightingProps.dirZ = edPtr->Props.GetPropertyNum(32);
+	m_lightingProps.fogDist = edPtr->Props.GetPropertyNum(34);
 
-	cameraProps.proj = edPtr->Props.GetPropertyStr(38) == _T("Perspective") ? CameraProjection_Perspective : CameraProjection_Orthographic;
-	cameraProps.fov = edPtr->Props.GetPropertyNum(40);
-	cameraProps.nearClip = edPtr->Props.GetPropertyNum(41);
-	cameraProps.farClip = edPtr->Props.GetPropertyNum(42);
-	cameraProps.x = edPtr->Props.GetPropertyNum(44);
-	cameraProps.y = edPtr->Props.GetPropertyNum(45);
-	cameraProps.z = edPtr->Props.GetPropertyNum(46);
-	cameraProps.yaw = edPtr->Props.GetPropertyNum(48);
-	cameraProps.pitch = edPtr->Props.GetPropertyNum(49);
-	cameraProps.roll = edPtr->Props.GetPropertyNum(50);
+	m_cameraProps.proj = edPtr->Props.GetPropertyStr(38) == _T("Perspective") ? CameraProjection_Perspective : CameraProjection_Orthographic;
+	m_cameraProps.fov = edPtr->Props.GetPropertyNum(40);
+	m_cameraProps.nearClip = edPtr->Props.GetPropertyNum(41);
+	m_cameraProps.farClip = edPtr->Props.GetPropertyNum(42);
+	m_cameraProps.x = edPtr->Props.GetPropertyNum(44);
+	m_cameraProps.y = edPtr->Props.GetPropertyNum(45);
+	m_cameraProps.z = edPtr->Props.GetPropertyNum(46);
+	m_cameraProps.yaw = edPtr->Props.GetPropertyNum(48);
+	m_cameraProps.pitch = edPtr->Props.GetPropertyNum(49);
+	m_cameraProps.roll = edPtr->Props.GetPropertyNum(50);
 }
 
 
 void RenderContext::CreateSurface(int32 renderWidth, int32 renderHeight)
 {
-	width = std::clamp(renderWidth, 1, MEX_MAX_SURFACE_SIZE);
-	height = std::clamp(renderHeight, 1, MEX_MAX_SURFACE_SIZE);
+	m_width = std::clamp(renderWidth, 1, MEX_MAX_SURFACE_SIZE);
+	m_height = std::clamp(renderHeight, 1, MEX_MAX_SURFACE_SIZE);
 
-	cMask.reset();
-	updateCMask = true;
+	m_cMask.reset();
+	m_updateCMask = true;
 
 	PlatformCreateSurface();
 }
@@ -660,26 +660,26 @@ bool RenderContext::SetMesh(uint32 meshID)
 	if (meshID == MEX_UNDEFINED)
 		return false;
 
-	if (this->meshID != meshID)
+	if (m_meshID != meshID)
 	{
-		auto& mesh = globalCtx->GetMesh(meshID);
+		auto& mesh = m_globalCtx->GetMesh(meshID);
 
-		meshLoaded = true;
-		animPlaying = true;
-		currentAnim = 0;
-		currentFrame = 0.0;
-		currentAnimInterp = 1.0;
+		m_meshLoaded = true;
+		m_animPlaying = true;
+		m_currentAnim = 0;
+		m_currentFrame = 0.0;
+		m_currentAnimInterp = 1.0;
 
-		if (!subsetTransforms.empty())
-			subsetTransforms.clear();
+		if (!m_subsetTransforms.empty())
+			m_subsetTransforms.clear();
 		for (auto& subset : mesh.subsets)
-			subsetTransforms.emplace_back(subset.transform);
+			m_subsetTransforms.emplace_back(subset.transform);
 
-		if (!subsetAABBs.empty())
-			subsetAABBs.clear();
-		subsetAABBs.resize(mesh.subsets.size(), 1.0f);
+		if (!m_subsetAABBs.empty())
+			m_subsetAABBs.clear();
+		m_subsetAABBs.resize(mesh.subsets.size(), 1.0f);
 
-		this->meshID = meshID;
+		m_meshID = meshID;
 	}
 
 	return true;
@@ -687,30 +687,30 @@ bool RenderContext::SetMesh(uint32 meshID)
 
 void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return;
 
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
-	if (currentAnim >= 0 && currentAnim < (int32)mesh.anims.size())
+	if (m_currentAnim >= 0 && m_currentAnim < (int32)mesh.anims.size())
 	{
-		const auto& anim = mesh.anims[currentAnim];
+		const auto& anim = mesh.anims[m_currentAnim];
 		if (!anim.frames.empty())
 		{
-			auto startIndex = std::clamp<uint32>((uint32)currentFrame, 0, (uint32)anim.frames.size() - 1);
-			auto endIndex = std::clamp<uint32>(animProps.animSpeed >= 0.0 ? (uint32)currentFrame + 1 : (uint32)currentFrame - 1, 0, (uint32)anim.frames.size() - 1);
+			auto startIndex = std::clamp<uint32>((uint32)m_currentFrame, 0, (uint32)anim.frames.size() - 1);
+			auto endIndex = std::clamp<uint32>(m_animProps.animSpeed >= 0.0 ? (uint32)m_currentFrame + 1 : (uint32)m_currentFrame - 1, 0, (uint32)anim.frames.size() - 1);
 
-			auto t = (float)(currentFrame - (int64)currentFrame);
+			auto t = (float)(m_currentFrame - (int64)m_currentFrame);
 
 			const auto& startAnimFrame = anim.frames[startIndex];
 			const auto& endAnimFrame = anim.frames[endIndex];
 			// Calculate current bone transforms, based on interpolation setting:
-			switch (animProps.frameInterp)
+			switch (m_animProps.frameInterp)
 			{
 			case FrameInterpolation_Always:
 			case FrameInterpolation_Sometimes:
 			{
-				auto interpT = (float)currentAnimInterp;
+				auto interpT = (float)m_currentAnimInterp;
 				for (uint32 i = 0; i < mesh.bones.size(); ++i)
 				{
 					auto& bone = mesh.bones[i];
@@ -727,7 +727,7 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 					bone.interpTransform.scaleY = Lerp(startTransform.scaleY, endTransform.scaleY, t);
 					bone.interpTransform.scaleZ = Lerp(startTransform.scaleZ, endTransform.scaleZ, t);
 
-					if (animProps.frameInterp == FrameInterpolation_Always)
+					if (m_animProps.frameInterp == FrameInterpolation_Always)
 					{
 						bone.finalTransform.x = Lerp(bone.prevInterpTransform.x, bone.interpTransform.x, interpT);
 						bone.finalTransform.y = Lerp(bone.prevInterpTransform.y, bone.interpTransform.y, interpT);
@@ -760,43 +760,43 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 			}
 			}
 
-			if (animPlaying)
+			if (m_animPlaying)
 			{
-				auto step = (1.0 / baseFPS) * mesh.animFPS * animProps.animSpeed * mvtTimerCoef;
-				currentFrame += step;
-				currentAnimInterp += abs(step * animProps.animInterpSpeed);
-				if (currentAnimInterp > 1.0)
-					currentAnimInterp = 1.0;
+				auto step = (1.0 / baseFPS) * mesh.animFPS * m_animProps.animSpeed * mvtTimerCoef;
+				m_currentFrame += step;
+				m_currentAnimInterp += abs(step * m_animProps.animInterpSpeed);
+				if (m_currentAnimInterp > 1.0)
+					m_currentAnimInterp = 1.0;
 
-				if (currentFrame >= anim.frames.size())
+				if (m_currentFrame >= anim.frames.size())
 				{
-					if (animProps.loop)
+					if (m_animProps.loop)
 					{
 						for (auto& bone : mesh.bones)
 							bone.prevInterpTransform = bone.finalTransform;
 
-						currentFrame = currentAnimInterp = 0.0;
+						m_currentFrame = m_currentAnimInterp = 0.0;
 					}
 					else
 					{
-						currentFrame = (float64)anim.frames.size();
+						m_currentFrame = (float64)anim.frames.size();
 					}
 				}
-				else if (currentFrame < 0.0)
+				else if (m_currentFrame < 0.0)
 				{
-					if (animProps.loop)
+					if (m_animProps.loop)
 					{
 						for (auto& bone : mesh.bones)
 							bone.prevInterpTransform = bone.finalTransform;
 
-						currentFrame = (float64)anim.frames.size() - 1.0;
-						currentAnimInterp = 0.0;
+						m_currentFrame = (float64)anim.frames.size() - 1.0;
+						m_currentAnimInterp = 0.0;
 					}
 					else
 					{
-						currentFrame = 0.0;
+						m_currentFrame = 0.0;
 					}
-					currentFrame = animProps.loop ? (float64)anim.frames.size() - 1.0 : 0.0;
+					m_currentFrame = m_animProps.loop ? (float64)anim.frames.size() - 1.0 : 0.0;
 				}
 			}
 		}
@@ -809,9 +809,9 @@ void RenderContext::UpdateMesh(float64 baseFPS, float64 mvtTimerCoef)
 
 	// Update matrices:
 	// -----
-	WorldViewProj(wvp, wNormal);
+	WorldViewProj(m_wvp, m_wNormal);
 	for (auto rootBoneID : mesh.rootBones)
-		UpdateBoneTransforms(mesh, rootBoneID, identityMatrix, identityMatrix);
+		UpdateBoneTransforms(mesh, rootBoneID, s_identityMatrix, s_identityMatrix);
 	// -----
 }
 
@@ -824,17 +824,17 @@ void RenderContext::LoadTextures(void* fusionApp, const EDITDATA* edPtr)
 		texture.imageID = edPtr->Props.GetPropertyImageID(2, i);
 
 		uint32 id;
-		if (!globalCtx->TextureExists(texture, id) && globalCtx->CreateTextureSurfaceFromImageBank(fusionApp, texture))
-			id = globalCtx->AddTexture(texture);
+		if (!m_globalCtx->TextureExists(texture, id) && m_globalCtx->CreateTextureSurfaceFromImageBank(fusionApp, texture))
+			id = m_globalCtx->AddTexture(texture);
 
 		if (id != MEX_UNDEFINED)
-			textureIDs.emplace_back(id);
+			m_textureIDs.emplace_back(id);
 	}
 }
 
 void RenderContext::ReplaceTexture(RunHeader* rhPtr, int32 textureID, const wchar* fileName)
 {
-	if (textureID < 0 || (std::size_t)textureID >= textureIDs.size())
+	if (textureID < 0 || (std::size_t)textureID >= m_textureIDs.size())
 		return;
 
 	Texture texture;
@@ -843,80 +843,80 @@ void RenderContext::ReplaceTexture(RunHeader* rhPtr, int32 textureID, const wcha
 	texture.imageID = MEX_UNDEFINED16;
 
 	uint32 id;
-	if (!globalCtx->TextureExists(texture, id) && globalCtx->CreateTextureSurfaceFromFile(rhPtr, texture))
-		id = globalCtx->AddTexture(texture);
+	if (!m_globalCtx->TextureExists(texture, id) && m_globalCtx->CreateTextureSurfaceFromFile(rhPtr, texture))
+		id = m_globalCtx->AddTexture(texture);
 
 	if (id != MEX_UNDEFINED)
-		textureIDs[textureID] = id;
+		m_textureIDs[textureID] = id;
 }
 
 
 void RenderContext::PlayAnim()
 {
-	animPlaying = true;
+	m_animPlaying = true;
 }
 
 void RenderContext::StopAnim()
 {
-	animPlaying = false;
+	m_animPlaying = false;
 }
 
 
 void RenderContext::SetCurrentAnim(int32 anim)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
-	if (anim != currentAnim && anim >= 0 && anim < (int32)mesh.anims.size())
+	if (anim != m_currentAnim && anim >= 0 && anim < (int32)mesh.anims.size())
 	{
 		for (auto& bone : mesh.bones)
 			bone.prevInterpTransform = bone.finalTransform;
 
-		currentAnim = anim;
-		currentFrame = currentAnimInterp = 0.0;
+		m_currentAnim = anim;
+		m_currentFrame = m_currentAnimInterp = 0.0;
 	}
 }
 
 void RenderContext::SetCurrentAnimFrame(float64 frame)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	if (mesh.anims.empty())
 		return;
 
-	currentFrame = std::clamp<float64>(frame, 0.0, mesh.anims.size());
+	m_currentFrame = std::clamp<float64>(frame, 0.0, mesh.anims.size());
 }
 
 
 void RenderContext::SetGlobalContext(GlobalContext* globalCtx)
 {
-	this->globalCtx = globalCtx;
+	this->m_globalCtx = globalCtx;
 }
 
 
 Mesh* RenderContext::GetMesh()
 {
-	return meshID != MEX_UNDEFINED ? &globalCtx->GetMesh(meshID) : nullptr;
+	return m_meshID != MEX_UNDEFINED ? &m_globalCtx->GetMesh(m_meshID) : nullptr;
 }
 
 
 int32 RenderContext::GetNumSubsets()
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return 0;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	return (int32)mesh.subsets.size();
 }
 
 Subset* RenderContext::GetSubset(int32 index)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return nullptr;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	if (index < 0 || index >= (int32)mesh.subsets.size())
 		return nullptr;
@@ -926,9 +926,9 @@ Subset* RenderContext::GetSubset(int32 index)
 
 Subset* RenderContext::GetSubset(const wchar* name)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return nullptr;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	for (auto& subset : mesh.subsets)
 		if (std::wcscmp(subset.name, name) == 0)
@@ -939,48 +939,48 @@ Subset* RenderContext::GetSubset(const wchar* name)
 
 Transform* RenderContext::GetLocalSubsetTransform(const Subset* subset)
 {
-	return &subsetTransforms[subset->index];
+	return &m_subsetTransforms[subset->index];
 }
 
 float32* RenderContext::GetLocalSubsetAABB(const Subset* subset)
 {
-	return &subsetAABBs[subset->index];
+	return &m_subsetAABBs[subset->index];
 }
 
 
 int32 RenderContext::GetNumAnims()
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return 0;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	return (int32)mesh.anims.size();
 }
 
 int32 RenderContext::GetCurrentAnim()
 {
-	return currentAnim;
+	return m_currentAnim;
 }
 
 float64 RenderContext::GetCurrentAnimFrame()
 {
-	return currentFrame;
+	return m_currentFrame;
 }
 
 float64 RenderContext::GetAnimFPS()
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return 0.0;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	return mesh.animFPS;
 }
 
 AnimClip* RenderContext::GetAnim(int32 index)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return nullptr;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	if (index < 0 || index >= (int32)mesh.anims.size())
 		return nullptr;
@@ -990,9 +990,9 @@ AnimClip* RenderContext::GetAnim(int32 index)
 
 AnimClip* RenderContext::GetAnim(const wchar* name)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return nullptr;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	for (auto& anim : mesh.anims)
 		if (std::wcscmp(anim.name, name) == 0)
@@ -1004,18 +1004,18 @@ AnimClip* RenderContext::GetAnim(const wchar* name)
 
 int32 RenderContext::GetNumBones()
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return 0;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	return (int32)mesh.bones.size();
 }
 
 Bone* RenderContext::GetBone(int32 index)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return nullptr;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	if (index < 0 || index >= (int32)mesh.bones.size())
 		return nullptr;
@@ -1025,9 +1025,9 @@ Bone* RenderContext::GetBone(int32 index)
 
 Bone* RenderContext::GetBone(const wchar* name)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 		return nullptr;
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	for (auto& bone : mesh.bones)
 		if (std::wcscmp(bone.name, name) == 0)
@@ -1039,12 +1039,12 @@ Bone* RenderContext::GetBone(const wchar* name)
 
 void RenderContext::GetProjectedBonePos(int32 boneID, int32 subsetID, int32& outX, int32& outY)
 {
-	if (meshID == MEX_UNDEFINED)
+	if (m_meshID == MEX_UNDEFINED)
 	{
 		outX = outY = 0;
 		return;
 	}
-	auto& mesh = globalCtx->GetMesh(meshID);
+	auto& mesh = m_globalCtx->GetMesh(m_meshID);
 
 	if (boneID < 0 || boneID >= (int32)mesh.bones.size())
 	{
@@ -1053,17 +1053,17 @@ void RenderContext::GetProjectedBonePos(int32 boneID, int32 subsetID, int32& out
 	}
 
 	Matrix mat;
-	if (subsetID >= 0 && subsetID < (int32)subsetTransforms.size())
+	if (subsetID >= 0 && subsetID < (int32)m_subsetTransforms.size())
 	{
 		Matrix subsetMat;
-		MatrixTransform(subsetTransforms[subsetID], subsetMat);
+		MatrixTransform(m_subsetTransforms[subsetID], subsetMat);
 
-		MatrixMultiply(subsetMat, boneTransforms[boneID], mat);
-		MatrixMultiply(wvp, mat, mat);
+		MatrixMultiply(subsetMat, m_boneTransforms[boneID], mat);
+		MatrixMultiply(m_wvp, mat, mat);
 	}
 	else
 	{
-		MatrixMultiply(wvp, boneTransforms[boneID], mat);
+		MatrixMultiply(m_wvp, m_boneTransforms[boneID], mat);
 	}
 
 	Vertex src;
@@ -1082,80 +1082,80 @@ void RenderContext::GetProjectedBonePos(int32 boneID, int32 subsetID, int32& out
 	else
 	{
 		outX = 0;
-		outY = height;
+		outY = m_height;
 	}
 }
 
 
 DarkEdif::CollisionMask* RenderContext::GetCollisionMask()
 {
-	if (updateCMask)
+	if (m_updateCMask)
 	{
-		if (!cMask.get())
-			cMask = DarkEdif::CollisionMask::Create(width, height);
+		if (!m_cMask.get())
+			m_cMask = DarkEdif::CollisionMask::Create(m_width, m_height);
 
-		if (!renderOffscreen)
+		if (!m_renderOffscreen)
 		{
 			DrawToSurface();
-			renderOffscreen = true;
+			m_renderOffscreen = true;
 		}
 
 		UpdateCollisionMask();
-		updateCMask = false;
+		m_updateCMask = false;
 	}
-	return cMask.get();
+	return m_cMask.get();
 }
 
 
 int32 RenderContext::GetSurfaceWidth()
 {
-	return width;
+	return m_width;
 }
 
 int32 RenderContext::GetSurfaceHeight()
 {
-	return height;
+	return m_height;
 }
 
 
 bool RenderContext::IsInited()
 {
-	return inited;
+	return m_inited;
 }
 
 bool RenderContext::IsMeshLoaded()
 {
-	return meshLoaded;
+	return m_meshLoaded;
 }
 
 bool RenderContext::IsRenderingOffscreen()
 {
-	return renderOffscreen;
+	return m_renderOffscreen;
 }
 
 
 bool RenderContext::IsAnimPlaying()
 {
-	return animPlaying;
+	return m_animPlaying;
 }
 
 
 void RenderContext::WorldViewProj(Matrix& out, Matrix& outNormal)
 {
 	Matrix world;
-	MatrixTransform(meshProps.transform, world, &outNormal);
+	MatrixTransform(m_meshProps.transform, world, &outNormal);
 
 	Matrix view;
-	MatrixTranslation(-cameraProps.x, -cameraProps.y, -cameraProps.z, view);
+	MatrixTranslation(-m_cameraProps.x, -m_cameraProps.y, -m_cameraProps.z, view);
 
 	Matrix yawMat;
-	MatrixYaw(cameraProps.yaw, yawMat);
+	MatrixYaw(m_cameraProps.yaw, yawMat);
 
 	Matrix pitchMat;
-	MatrixPitch(cameraProps.pitch, pitchMat);
+	MatrixPitch(m_cameraProps.pitch, pitchMat);
 
 	Matrix rollMat;
-	MatrixRoll(cameraProps.roll, rollMat);
+	MatrixRoll(m_cameraProps.roll, rollMat);
 
 	Matrix angleMat;
 	MatrixMultiply(pitchMat, yawMat, angleMat);
@@ -1163,10 +1163,10 @@ void RenderContext::WorldViewProj(Matrix& out, Matrix& outNormal)
 	MatrixMultiply(angleMat, view, view);
 
 	Matrix proj;
-	if (cameraProps.proj == CameraProjection_Perspective)
-		MatrixPerspective(cameraProps.fov, (float)width / (float)height, cameraProps.nearClip, cameraProps.farClip, proj);
+	if (m_cameraProps.proj == CameraProjection_Perspective)
+		MatrixPerspective(m_cameraProps.fov, (float)m_width / (float)m_height, m_cameraProps.nearClip, m_cameraProps.farClip, proj);
 	else
-		MatrixOrthographic(cameraProps.fov, (float)width / (float)height, cameraProps.nearClip, cameraProps.farClip, proj);
+		MatrixOrthographic(m_cameraProps.fov, (float)m_width / (float)m_height, m_cameraProps.nearClip, m_cameraProps.farClip, proj);
 
 	MatrixMultiply(view, world, out);
 	MatrixMultiply(proj, out, out);
@@ -1179,8 +1179,8 @@ void RenderContext::UpdateBoneTransforms(Mesh& mesh, uint32 boneID, Matrix paren
 	Matrix localTransform, localTransformNormal;
 	MatrixTransform(bone.finalTransform, localTransform, &localTransformNormal);
 
-	auto& destTransform = boneTransforms[boneID];
-	auto& destTransformNormal = boneTransformsNormal[boneID];
+	auto& destTransform = m_boneTransforms[boneID];
+	auto& destTransformNormal = m_boneTransformsNormal[boneID];
 	MatrixMultiply(parentTransform, localTransform, destTransform);
 	MatrixMultiply(parentNormal, localTransformNormal, destTransformNormal);
 
@@ -1191,7 +1191,7 @@ void RenderContext::UpdateBoneTransforms(Mesh& mesh, uint32 boneID, Matrix paren
 void RenderContext::UpdateSubsetDeforms(Mesh& mesh, const Subset& subset, uint32 boneID)
 {
 	const auto& bone = mesh.bones[boneID];
-	MatrixMultiply(boneTransforms[boneID], subset.meshToBone[boneID], currentSubsetDeforms[boneID]);
+	MatrixMultiply(m_boneTransforms[boneID], subset.meshToBone[boneID], m_currentSubsetDeforms[boneID]);
 
 	for (uint32 i = 0; i < bone.numChildren; ++i)
 		UpdateSubsetDeforms(mesh, subset, bone.children[i]);
@@ -1202,12 +1202,12 @@ void RenderContext::DrawSubset(Mesh& mesh, uint32 subsetID, Matrix parentTransfo
 	const auto& subset = mesh.subsets[subsetID];
 
 	Matrix mat, matNormal;
-	MatrixTransform(subsetTransforms[subsetID], mat, &matNormal);
+	MatrixTransform(m_subsetTransforms[subsetID], mat, &matNormal);
 	// If the subset has bone relations, apply the bone transforms onto it:
 	if (subset.parentBone < mesh.bones.size())
 	{
-		MatrixMultiply(boneTransforms[subset.parentBone], mat, mat);
-		MatrixMultiply(boneTransformsNormal[subset.parentBone], matNormal, matNormal);
+		MatrixMultiply(m_boneTransforms[subset.parentBone], mat, mat);
+		MatrixMultiply(m_boneTransformsNormal[subset.parentBone], matNormal, matNormal);
 
 		// From what I understand, since the subset transform is being applied BEFORE the bone transform, the global space transform that's done by FBX meshes needs to be reapplied:
 		// -----
@@ -1224,8 +1224,8 @@ void RenderContext::DrawSubset(Mesh& mesh, uint32 subsetID, Matrix parentTransfo
 	MatrixMultiply(parentNormal, matNormal, matNormal);
 
 	Matrix finalMat, finalMatNormal;
-	MatrixMultiply(wvp, mat, finalMat);
-	MatrixMultiply(wNormal, matNormal, finalMatNormal);
+	MatrixMultiply(m_wvp, mat, finalMat);
+	MatrixMultiply(m_wNormal, matNormal, finalMatNormal);
 
 	if (SubsetInsideFrustum(mesh, subset, finalMat))
 		PlatformDrawSubset(mesh, subset, finalMat, finalMatNormal);
@@ -1243,7 +1243,7 @@ bool RenderContext::SubsetInsideFrustum(Mesh& mesh, const Subset& subset, const 
 		float32 z;
 		float32 w;
 	} aabbPoints[8];
-	const auto aabbRadius = subsetAABBs[subset.index];
+	const auto aabbRadius = m_subsetAABBs[subset.index];
 
 	uint32 numOutOfBounds;
 	// Create AABB points:
@@ -1337,11 +1337,11 @@ bool RenderContext::SubsetInsideFrustum(Mesh& mesh, const Subset& subset, const 
 
 void RenderContext::WriteBoneDeformTexture(Mesh& mesh, float32* dest, uint32 pitch)
 {
-	auto transforms = currentSubsetDeforms;
+	auto transforms = m_currentSubsetDeforms;
 	for (int32 i = 0; i < (int32)mesh.bones.size(); ++i)
 	{
-		const auto& boneTransform = currentSubsetDeforms[i];
-		const auto& boneTransformNormal = boneTransformsNormal[i];
+		const auto& boneTransform = m_currentSubsetDeforms[i];
+		const auto& boneTransformNormal = m_boneTransformsNormal[i];
 		auto matrixPixelX = (i * 4) % MEX_BONE_TEX_SIZE;
 		auto matrixPixelY = (i * 4) / MEX_BONE_TEX_SIZE;
 		auto destMat = (float32*)((byte*)(dest + (matrixPixelX * 4)) + matrixPixelY * pitch);
@@ -1362,14 +1362,14 @@ void RenderContext::WriteMaskData(uint16* destMask, const uint32* srcData, uint3
 
 	auto src = (byte*)srcData;
 	auto dest = (byte*)destMask;
-	for (int32 r = 0; r < height; ++r)
+	for (int32 r = 0; r < m_height; ++r)
 	{
 		auto destBits = (uint16*)dest;
 		auto bitIndex = (uint16)0;
 		auto srcPixels = (uint32*)src;
 
 		*destBits = 0;
-		for (int32 p = 0; p < width; ++p)
+		for (int32 p = 0; p < m_width; ++p)
 		{
 			auto maskValue = (uint16)(MEX_GET_A(*(srcPixels++)) > 0);
 			if (bitIndex >= CHAR_BIT * sizeof(uint16))
@@ -1386,13 +1386,13 @@ void RenderContext::WriteMaskData(uint16* destMask, const uint32* srcData, uint3
 
 int32 RenderContext::ScreenSpaceX(float32 x)
 {
-	auto half = (float32)width / 2.0f;
+	auto half = (float32)m_width / 2.0f;
 	return (int32)(half + half * x);
 }
 
 int32 RenderContext::ScreenSpaceY(float32 y)
 {
-	auto half = (float32)height / 2.0f;
+	auto half = (float32)m_height / 2.0f;
 	return (int32)(half + half * y);
 }
 
